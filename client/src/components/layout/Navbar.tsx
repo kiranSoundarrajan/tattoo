@@ -2,7 +2,7 @@
 import React, { useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Menu, X, Instagram, Facebook, Phone, Shield } from 'lucide-react';
+import { Menu, X, Instagram, Facebook, Phone } from 'lucide-react';
 import Button from '../ui/button';
 
 const Navbar: React.FC = () => {
@@ -17,8 +17,18 @@ const Navbar: React.FC = () => {
     { path: '/services', label: 'Services' },
     { path: '/contact', label: 'Contact' },
     { path: '/booking', label: 'Book Now' },
-    { path: '/admin/login', label: 'Admin', icon: <Shield className="w-4 h-4" /> },
   ];
+
+  // Normalize trailing slashes so '/gallery' and '/gallery/' both match
+  const currentPath =
+    location.pathname.length > 1 && location.pathname.endsWith('/')
+      ? location.pathname.slice(0, -1)
+      : location.pathname;
+
+  const isActive = (path: string) => {
+    if (path === '/') return currentPath === '/';
+    return currentPath === path || currentPath.startsWith(`${path}/`);
+  };
 
   return (
     <nav className="fixed w-full bg-ink-dark-950/95 backdrop-blur-sm z-50 border-b border-ink-dark-800">
@@ -51,14 +61,13 @@ const Navbar: React.FC = () => {
                 <Link
                   to={item.path}
                   className={`relative px-3 py-2 text-sm font-medium transition-colors flex items-center gap-2 ${
-                    location.pathname === item.path
+                    isActive(item.path)
                       ? 'text-ink-primary-400'
                       : 'text-gray-300 hover:text-white'
                   }`}
                 >
-                  {item.icon && item.icon}
                   {item.label}
-                  {location.pathname === item.path && (
+                  {isActive(item.path) && (
                     <motion.div
                       layoutId="navbar-indicator"
                       className="absolute left-0 right-0 h-0.5 bg-ink-primary-500 -bottom-1"
@@ -131,12 +140,11 @@ const Navbar: React.FC = () => {
                     to={item.path}
                     onClick={() => setIsOpen(false)}
                     className={`flex items-center gap-3 py-3 text-lg font-medium ${
-                      location.pathname === item.path
+                      isActive(item.path)
                         ? 'text-ink-primary-400'
                         : 'text-gray-300 hover:text-white'
                     }`}
                   >
-                    {item.icon && item.icon}
                     {item.label}
                   </Link>
                 </motion.div>
