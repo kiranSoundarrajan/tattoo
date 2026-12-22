@@ -1,5 +1,6 @@
+import mongoose from 'mongoose';
 import Artist from '../models/Artist';
-import { IArtist, IArtistCreate } from '../types';
+import { IArtistCreate } from '../types';
 
 class ArtistService {
   async createArtist(artistData: IArtistCreate) {
@@ -7,38 +8,44 @@ class ArtistService {
   }
 
   async getAllArtists() {
-    return await Artist.findAll({
-      order: [['createdAt', 'DESC']],
+    return await Artist.find().sort({ createdAt: -1 });
+  }
+
+  async getArtistById(id: string) {
+    if (!mongoose.isValidObjectId(id)) {
+      return null;
+    }
+    return await Artist.findById(id);
+  }
+
+  async updateArtist(id: string, artistData: Partial<IArtistCreate>) {
+    if (!mongoose.isValidObjectId(id)) {
+      throw new Error('Invalid artist id');
+    }
+
+    const artist = await Artist.findByIdAndUpdate(id, artistData, {
+      new: true,
+      runValidators: true,
     });
-  }
 
-  async getArtistById(id: number) {
-    return await Artist.findByPk(id);
-  }
-
-  async updateArtist(id: number, artistData: Partial<IArtistCreate>) {
-    const artist = await Artist.findByPk(id);
-    
     if (!artist) {
       throw new Error('Artist not found');
     }
 
-    // If specialization is array, convert to string
-    if (artistData.specialization && Array.isArray(artistData.specialization)) {
-      artistData.specialization = JSON.stringify(artistData.specialization);
-    }
-
-    return await artist.update(artistData);
+    return artist;
   }
 
-  async deleteArtist(id: number) {
-    const artist = await Artist.findByPk(id);
-    
+  async deleteArtist(id: string) {
+    if (!mongoose.isValidObjectId(id)) {
+      throw new Error('Invalid artist id');
+    }
+
+    const artist = await Artist.findByIdAndDelete(id);
+
     if (!artist) {
       throw new Error('Artist not found');
     }
 
-    await artist.destroy();
     return true;
   }
 }

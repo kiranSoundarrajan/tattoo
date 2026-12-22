@@ -1,48 +1,56 @@
+import mongoose from 'mongoose';
 import Gallery from '../models/Gallery';
 import { IGalleryItem } from '../types';
 
 class GalleryService {
   async createGalleryItem(galleryData: Omit<IGalleryItem, 'id'>) {
-    // Extract only the fields that match the model
     const { title, description, imageUrl, type, category } = galleryData;
     return await Gallery.create({ title, description, imageUrl, type, category });
   }
 
   async getAllGalleryItems() {
-    return await Gallery.findAll({
-      order: [['createdAt', 'DESC']],
-    });
+    return await Gallery.find().sort({ createdAt: -1 });
   }
 
   async getGalleryItemsByCategory(category: string) {
-    return await Gallery.findAll({
-      where: { category },
-      order: [['createdAt', 'DESC']],
+    return await Gallery.find({ category }).sort({ createdAt: -1 });
+  }
+
+  async getGalleryItemById(id: string) {
+    if (!mongoose.isValidObjectId(id)) {
+      return null;
+    }
+    return await Gallery.findById(id);
+  }
+
+  async updateGalleryItem(id: string, galleryData: Partial<IGalleryItem>) {
+    if (!mongoose.isValidObjectId(id)) {
+      throw new Error('Invalid gallery id');
+    }
+
+    const galleryItem = await Gallery.findByIdAndUpdate(id, galleryData, {
+      new: true,
+      runValidators: true,
     });
-  }
 
-  async getGalleryItemById(id: number) {
-    return await Gallery.findByPk(id);
-  }
-
-  async updateGalleryItem(id: number, galleryData: Partial<IGalleryItem>) {
-    const galleryItem = await Gallery.findByPk(id);
-    
     if (!galleryItem) {
       throw new Error('Gallery item not found');
     }
 
-    return await galleryItem.update(galleryData);
+    return galleryItem;
   }
 
-  async deleteGalleryItem(id: number) {
-    const galleryItem = await Gallery.findByPk(id);
-    
+  async deleteGalleryItem(id: string) {
+    if (!mongoose.isValidObjectId(id)) {
+      throw new Error('Invalid gallery id');
+    }
+
+    const galleryItem = await Gallery.findByIdAndDelete(id);
+
     if (!galleryItem) {
       throw new Error('Gallery item not found');
     }
 
-    await galleryItem.destroy();
     return true;
   }
 }

@@ -1,70 +1,58 @@
-import { DataTypes, Model, Optional } from 'sequelize';
-import sequelize from '../config/database';
+// src/models/Gallery.ts
+import mongoose, { Document, Schema } from 'mongoose';
 
-// Define attributes
-interface GalleryAttributes {
-  id: number;
+export interface IGalleryDocument extends Document {
   title: string;
   description?: string;
   imageUrl: string;
   type: 'image' | 'video';
   category: string;
-  createdAt?: Date;
-  updatedAt?: Date;
+  createdAt: Date;
+  updatedAt: Date;
 }
 
-// Define creation attributes (id optional for create)
-interface GalleryCreationAttributes extends Optional<GalleryAttributes, 'id' | 'description'> {}
+const transformDoc = (_doc: unknown, ret: Record<string, unknown>) => {
+  ret.id = String(ret._id);
+  delete ret._id;
+  delete ret.__v;
+  return ret;
+};
 
-class Gallery extends Model<GalleryAttributes, GalleryCreationAttributes> implements GalleryAttributes {
-  public id!: number;
-  public title!: string;
-  public description?: string;
-  public imageUrl!: string;
-  public type!: 'image' | 'video';
-  public category!: string;
-  public readonly createdAt!: Date;
-  public readonly updatedAt!: Date;
-}
-
-Gallery.init(
+const gallerySchema = new Schema<IGalleryDocument>(
   {
-    id: {
-      type: DataTypes.INTEGER,
-      autoIncrement: true,
-      primaryKey: true,
-    },
     title: {
-      type: DataTypes.STRING,
-      allowNull: false,
-      validate: {
-        notEmpty: true,
-        len: [2, 200],
-      },
+      type: String,
+      required: true,
+      trim: true,
+      minlength: 2,
+      maxlength: 200,
     },
     description: {
-      type: DataTypes.TEXT,
-      allowNull: true,
+      type: String,
     },
     imageUrl: {
-      type: DataTypes.STRING,
-      allowNull: false,
+      type: String,
+      required: true,
     },
     type: {
-      type: DataTypes.ENUM('image', 'video'),
-      allowNull: false,
+      type: String,
+      enum: ['image', 'video'],
+      required: true,
     },
     category: {
-      type: DataTypes.STRING,
-      allowNull: false,
+      type: String,
+      required: true,
+      trim: true,
     },
   },
   {
-    sequelize,
-    modelName: 'Gallery',
-    tableName: 'gallery',
+    collection: 'gallery',
     timestamps: true,
+    toJSON: { transform: transformDoc },
+    toObject: { transform: transformDoc },
   }
 );
+
+const Gallery = mongoose.model<IGalleryDocument>('Gallery', gallerySchema);
 
 export default Gallery;

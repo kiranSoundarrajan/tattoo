@@ -1,5 +1,5 @@
 export interface IContact {
-  id?: number;
+  id?: string;
   name: string;
   phone: string;
   email: string;
@@ -20,7 +20,7 @@ export interface IRegister {
 }
 
 export interface IUser {
-  id?: number;
+  id?: string;
   email: string;
   password?: string;
   role: 'admin' | 'user';
@@ -29,7 +29,7 @@ export interface IUser {
 }
 
 export interface IGalleryItem {
-  id?: number;
+  id?: string;
   title: string;
   description?: string;
   imageUrl: string;
@@ -40,11 +40,11 @@ export interface IGalleryItem {
 }
 
 export interface IArtist {
-  id?: number;
+  id?: string;
   name: string;
   bio: string;
   photoUrl: string;
-  specialization: string[] | string; // Both formats support
+  specialization: string[];
   experience: number;
   instagram?: string;
   createdAt?: Date;
@@ -52,7 +52,7 @@ export interface IArtist {
 }
 
 export interface IJwtPayload {
-  userId: number;
+  userId: string;
   email: string;
   role: string;
 }
@@ -62,7 +62,7 @@ export interface IArtistCreate {
   name: string;
   bio: string;
   photoUrl: string;
-  specialization: string; // Store as string in DB
+  specialization: string[];
   experience: number;
   instagram?: string;
 }

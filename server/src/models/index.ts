@@ -1,18 +1,16 @@
-import sequelize from '../config/database';
-import User from './user';
+import mongoose from 'mongoose';
+import User from './User';
 import Contact from './Contact';
 import Gallery from './Gallery';
 import Artist from './Artist';
 
 const db = {
-  sequelize,
+  mongoose,
   User,
   Contact,
   Gallery,
   Artist,
 };
 
-// Define relationships if any
-// Example: User.hasMany(Contact);
-
+export { User, Contact, Gallery, Artist };
 export default db;

@@ -1,68 +1,61 @@
-import { DataTypes, Model, Optional } from 'sequelize';
-import sequelize from '../config/database';
+// src/models/Artist.ts
+import mongoose, { Document, Schema } from 'mongoose';
 
-interface ArtistAttributes {
-  id: number;
+export interface IArtistDocument extends Document {
   name: string;
   bio: string;
   photoUrl: string;
-  specialization: string; // Store as JSON string
+  specialization: string[];
   experience: number;
   instagram?: string;
+  createdAt: Date;
+  updatedAt: Date;
 }
 
-interface ArtistCreationAttributes extends Optional<ArtistAttributes, 'id'> {}
+const transformDoc = (_doc: unknown, ret: Record<string, unknown>) => {
+  ret.id = String(ret._id);
+  delete ret._id;
+  delete ret.__v;
+  return ret;
+};
 
-class Artist extends Model<ArtistAttributes, ArtistCreationAttributes> 
-  implements ArtistAttributes {
-  
-  public id!: number;
-  public name!: string;
-  public bio!: string;
-  public photoUrl!: string;
-  public specialization!: string;
-  public experience!: number;
-  public instagram?: string;
-}
-
-Artist.init(
+const artistSchema = new Schema<IArtistDocument>(
   {
-    id: {
-      type: DataTypes.INTEGER,
-      autoIncrement: true,
-      primaryKey: true,
-    },
     name: {
-      type: DataTypes.STRING,
-      allowNull: false,
+      type: String,
+      required: true,
+      trim: true,
     },
     bio: {
-      type: DataTypes.TEXT,
-      allowNull: false,
+      type: String,
+      required: true,
     },
     photoUrl: {
-      type: DataTypes.STRING,
-      allowNull: false,
+      type: String,
+      required: true,
     },
     specialization: {
-      type: DataTypes.TEXT,
-      allowNull: false,
+      type: [String],
+      required: true,
+      default: [],
     },
     experience: {
-      type: DataTypes.INTEGER,
-      allowNull: false,
+      type: Number,
+      required: true,
     },
     instagram: {
-      type: DataTypes.STRING,
-      allowNull: true,
+      type: String,
+      trim: true,
     },
   },
   {
-    sequelize,
-    modelName: 'Artist',
-    tableName: 'artists',
+    collection: 'artists',
     timestamps: true,
+    toJSON: { transform: transformDoc },
+    toObject: { transform: transformDoc },
   }
 );
+
+const Artist = mongoose.model<IArtistDocument>('Artist', artistSchema);
 
 export default Artist;

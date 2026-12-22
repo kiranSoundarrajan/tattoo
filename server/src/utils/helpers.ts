@@ -1,11 +1,11 @@
-import jwt from 'jsonwebtoken';
+import jwt, { SignOptions } from 'jsonwebtoken';
 import { IJwtPayload } from '../types';
 
 export const generateToken = (payload: IJwtPayload): string => {
   return jwt.sign(
     payload,
     process.env.JWT_SECRET as string,
-    { expiresIn: process.env.JWT_EXPIRES_IN || '7d' }
+    { expiresIn: process.env.JWT_EXPIRES_IN || '7d' } as SignOptions
   );
 };
 

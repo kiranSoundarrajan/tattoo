@@ -1,40 +1,49 @@
 // src/models/User.ts
-import { DataTypes, Model } from 'sequelize';
-import sequelize from '../config/database';
+import mongoose, { Document, Schema } from 'mongoose';
 
-class User extends Model {
-  public id!: number;
-  public email!: string;
-  public password!: string;
-  public role!: 'admin' | 'user';
+export interface IUserDocument extends Document {
+  email: string;
+  password: string;
+  role: 'admin' | 'user';
+  createdAt: Date;
+  updatedAt: Date;
 }
 
-User.init(
+const transformDoc = (_doc: unknown, ret: Record<string, unknown>) => {
+  ret.id = String(ret._id);
+  delete ret._id;
+  delete ret.__v;
+  delete ret.password;
+  return ret;
+};
+
+const userSchema = new Schema<IUserDocument>(
   {
-    id: {
-      type: DataTypes.INTEGER,
-      autoIncrement: true,
-      primaryKey: true,
-    },
     email: {
-      type: DataTypes.STRING,
-      allowNull: false,
+      type: String,
+      required: true,
       unique: true,
+      lowercase: true,
+      trim: true,
     },
     password: {
-      type: DataTypes.STRING,
-      allowNull: false,
+      type: String,
+      required: true,
     },
     role: {
-      type: DataTypes.ENUM('admin', 'user'),
-      defaultValue: 'user',
+      type: String,
+      enum: ['admin', 'user'],
+      default: 'user',
     },
   },
   {
-    sequelize,
-    modelName: 'User',
-    tableName: 'users',
+    collection: 'users',
+    timestamps: true,
+    toJSON: { transform: transformDoc },
+    toObject: { transform: transformDoc },
   }
 );
+
+const User = mongoose.model<IUserDocument>('User', userSchema);
 
 export default User;

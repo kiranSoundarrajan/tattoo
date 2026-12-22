@@ -1,8 +1,8 @@
 import { Request, Response } from 'express';
+import mongoose from 'mongoose';
 import galleryService from '../services/galleryService';
 
 class GalleryController {
-
   async createGalleryItem(req: Request, res: Response) {
     try {
       const title = this.getStringValue(req.body.title);
@@ -45,7 +45,6 @@ class GalleryController {
 
       let galleryItems;
 
-      // ✅ FIX: string | string[] handled
       if (category && typeof category === 'string') {
         galleryItems = await galleryService.getGalleryItemsByCategory(category);
       } else {
@@ -68,15 +67,14 @@ class GalleryController {
     try {
       const { id } = req.params;
 
-      // ✅ MAIN FIX HERE
-      if (!id || Array.isArray(id)) {
+      if (!id || Array.isArray(id) || !mongoose.isValidObjectId(id)) {
         return res.status(400).json({
           success: false,
           message: 'Invalid gallery id',
         });
       }
 
-      await galleryService.deleteGalleryItem(Number(id));
+      await galleryService.deleteGalleryItem(id);
 
       res.status(200).json({
         success: true,

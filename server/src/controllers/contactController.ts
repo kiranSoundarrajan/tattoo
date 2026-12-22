@@ -1,5 +1,6 @@
 import { Request, Response } from 'express';
-import contactService from '../services/contact.service';
+import mongoose from 'mongoose';
+import contactService from '../services/contactService';
 import { validateEmail, validatePhone } from '../utils/helpers';
 
 class ContactController {
@@ -30,7 +31,7 @@ class ContactController {
       }
 
       const contact = await contactService.createContact({ name, phone, email, message });
-      
+
       res.status(201).json({
         success: true,
         data: contact,
@@ -62,8 +63,16 @@ class ContactController {
   async deleteContact(req: Request, res: Response) {
     try {
       const { id } = req.params;
-      await contactService.deleteContact(parseInt(id));
-      
+
+      if (!id || Array.isArray(id) || !mongoose.isValidObjectId(id)) {
+        return res.status(400).json({
+          success: false,
+          message: 'Invalid contact id',
+        });
+      }
+
+      await contactService.deleteContact(id);
+
       res.status(200).json({
         success: true,
         message: 'Contact deleted successfully',

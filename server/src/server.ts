@@ -1,8 +1,8 @@
-// src/index.ts
+// src/server.ts
 import express from 'express';
 import cors from 'cors';
 import dotenv from 'dotenv';
-import sequelize from './config/database';
+import connectDB from './config/database';
 import authRoutes from './routes/auth.route';
 import contactRoutes from './routes/contact.route';
 import galleryRoutes from './routes/gallery.route';
@@ -30,11 +30,13 @@ app.get('/', (req, res) => {
   res.json({ message: 'Tattoo Shop API is running' });
 });
 
-// Sync database and start server
-sequelize.sync().then(() => {
-  app.listen(PORT, () => {
-    console.log(`Server is running on port ${PORT}`);
+// Connect to MongoDB and start server
+connectDB()
+  .then(() => {
+    app.listen(PORT, () => {
+      console.log(`Server is running on port ${PORT}`);
+    });
+  })
+  .catch(() => {
+    process.exit(1);
   });
-}).catch((error) => {
-  console.error('Unable to connect to database:', error);
-});

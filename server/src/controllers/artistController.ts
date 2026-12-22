@@ -1,8 +1,8 @@
 import { Request, Response } from 'express';
+import mongoose from 'mongoose';
 import artistService from '../services/artistService';
 
 class ArtistController {
-
   async createArtist(req: Request, res: Response) {
     try {
       const name = this.getStringValue(req.body.name);
@@ -24,23 +24,18 @@ class ArtistController {
 
       const specializationArray = this.processSpecialization(specialization);
 
-      const artistData = {
+      const artist = await artistService.createArtist({
         name,
         bio,
         photoUrl,
-        specialization: JSON.stringify(specializationArray),
+        specialization: specializationArray,
         experience: Number(experience) || 0,
         instagram,
-      };
-
-      const artist = await artistService.createArtist(artistData);
+      });
 
       res.status(201).json({
         success: true,
-        data: {
-          ...artist.toJSON(),
-          specialization: specializationArray,
-        },
+        data: artist,
       });
     } catch (error: any) {
       console.error('Create artist error:', error);
@@ -55,19 +50,9 @@ class ArtistController {
     try {
       const artists = await artistService.getAllArtists();
 
-      const formattedArtists = artists.map(artist => {
-        const data = artist.toJSON() as any;
-        return {
-          ...data,
-          specialization: data.specialization
-            ? JSON.parse(data.specialization)
-            : [],
-        };
-      });
-
       res.status(200).json({
         success: true,
-        data: formattedArtists,
+        data: artists,
       });
     } catch (error: any) {
       res.status(500).json({
@@ -81,15 +66,14 @@ class ArtistController {
     try {
       const { id } = req.params;
 
-      // ✅ FIX: string | string[] handled
-      if (!id || Array.isArray(id)) {
+      if (!id || Array.isArray(id) || !mongoose.isValidObjectId(id)) {
         return res.status(400).json({
           success: false,
           message: 'Invalid artist id',
         });
       }
 
-      await artistService.deleteArtist(Number(id));
+      await artistService.deleteArtist(id);
 
       res.status(200).json({
         success: true,
@@ -114,7 +98,7 @@ class ArtistController {
 
   private processSpecialization(value: any): string[] {
     if (Array.isArray(value)) {
-      return value.map(v => this.getStringValue(v));
+      return value.map((v) => this.getStringValue(v));
     }
 
     const str = this.getStringValue(value);
@@ -122,13 +106,13 @@ class ArtistController {
     try {
       const parsed = JSON.parse(str);
       if (Array.isArray(parsed)) {
-        return parsed.map(v => this.getStringValue(v));
+        return parsed.map((v) => this.getStringValue(v));
       }
       return [this.getStringValue(parsed)];
     } catch {
       return str
         .split(',')
-        .map(v => v.trim())
+        .map((v) => v.trim())
         .filter(Boolean);
     }
   }

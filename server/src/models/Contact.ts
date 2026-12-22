@@ -1,68 +1,55 @@
-import { DataTypes, Model, Optional } from 'sequelize';
-import sequelize from '../config/database';
+// src/models/Contact.ts
+import mongoose, { Document, Schema } from 'mongoose';
 
-interface ContactAttributes {
-  id: number;
+export interface IContactDocument extends Document {
   name: string;
   phone: string;
   email: string;
   message?: string;
-  createdAt?: Date;
-  updatedAt?: Date;
+  createdAt: Date;
+  updatedAt: Date;
 }
 
-interface ContactCreationAttributes extends Optional<ContactAttributes, 'id' | 'message'> {}
+const transformDoc = (_doc: unknown, ret: Record<string, unknown>) => {
+  ret.id = String(ret._id);
+  delete ret._id;
+  delete ret.__v;
+  return ret;
+};
 
-class Contact extends Model<ContactAttributes, ContactCreationAttributes> implements ContactAttributes {
-  public id!: number;
-  public name!: string;
-  public phone!: string;
-  public email!: string;
-  public message?: string;
-  public readonly createdAt!: Date;
-  public readonly updatedAt!: Date;
-}
-
-Contact.init(
+const contactSchema = new Schema<IContactDocument>(
   {
-    id: {
-      type: DataTypes.INTEGER,
-      autoIncrement: true,
-      primaryKey: true,
-    },
     name: {
-      type: DataTypes.STRING,
-      allowNull: false,
-      validate: {
-        notEmpty: true,
-        len: [2, 100],
-      },
+      type: String,
+      required: true,
+      trim: true,
+      minlength: 2,
+      maxlength: 100,
     },
     phone: {
-      type: DataTypes.STRING,
-      allowNull: false,
-      validate: {
-        notEmpty: true,
-      },
+      type: String,
+      required: true,
+      trim: true,
     },
     email: {
-      type: DataTypes.STRING,
-      allowNull: false,
-      validate: {
-        isEmail: true,
-      },
+      type: String,
+      required: true,
+      trim: true,
+      lowercase: true,
+      match: [/^[^\s@]+@[^\s@]+\.[^\s@]+$/, 'Please provide a valid email'],
     },
     message: {
-      type: DataTypes.TEXT,
-      allowNull: true,
+      type: String,
     },
   },
   {
-    sequelize,
-    modelName: 'Contact',
-    tableName: 'contacts',
+    collection: 'contacts',
     timestamps: true,
+    toJSON: { transform: transformDoc },
+    toObject: { transform: transformDoc },
   }
 );
+
+const Contact = mongoose.model<IContactDocument>('Contact', contactSchema);
 
 export default Contact;
