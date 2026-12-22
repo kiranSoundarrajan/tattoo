@@ -1,7 +1,3 @@
-// src/utils/helpers.ts
-import { GalleryCategory } from '../types';
-
-// Format date
 export const formatDate = (date: string | Date): string => {
   return new Date(date).toLocaleDateString('en-US', {
     year: 'numeric',
@@ -10,7 +6,6 @@ export const formatDate = (date: string | Date): string => {
   });
 };
 
-// Format time
 export const formatTime = (time: string): string => {
   return new Date(`2000-01-01T${time}`).toLocaleTimeString('en-US', {
     hour: 'numeric',
@@ -18,7 +13,6 @@ export const formatTime = (time: string): string => {
   });
 };
 
-// Slugify string
 export const slugify = (text: string): string => {
   return text
     .toLowerCase()
@@ -27,24 +21,17 @@ export const slugify = (text: string): string => {
     .replace(/^-+|-+$/g, '');
 };
 
-// Generate unique ID
-export const generateId = (): string => {
-  return Math.random().toString(36).substr(2, 9);
-};
-
-// Debounce function
 export const debounce = <T extends (...args: any[]) => any>(
   func: T,
   wait: number
-): (...args: Parameters<T>) => void => {
-  let timeout: NodeJS.Timeout;
+): ((...args: Parameters<T>) => void) => {
+  let timeout: ReturnType<typeof setTimeout>;
   return (...args: Parameters<T>) => {
     clearTimeout(timeout);
     timeout = setTimeout(() => func(...args), wait);
   };
 };
 
-// Format price
 export const formatPrice = (amount: number): string => {
   return new Intl.NumberFormat('en-US', {
     style: 'currency',
@@ -53,19 +40,19 @@ export const formatPrice = (amount: number): string => {
   }).format(amount);
 };
 
-// Get category color
-export const getCategoryColor = (category: GalleryCategory): string => {
-  const colors: Record<GalleryCategory, string> = {
-    traditional: 'bg-red-500',
-    realism: 'bg-blue-500',
-    tribal: 'bg-ink-dark-900',
-    watercolor: 'bg-purple-500',
-    geometric: 'bg-yellow-500',
-    lettering: 'bg-green-500',
-    japanese: 'bg-ink-primary-600',
-    blackwork: 'bg-black',
-    color: 'bg-pink-500',
-    mini: 'bg-indigo-500',
-  };
-  return colors[category] || 'bg-gray-500';
+const CATEGORY_COLOR_MAP: Readonly<Record<string, string>> = {
+  traditional: 'bg-red-100 text-red-800',
+  realism: 'bg-blue-100 text-blue-800',
+  tribal: 'bg-yellow-100 text-yellow-800',
+  watercolor: 'bg-purple-100 text-purple-800',
+  geometric: 'bg-green-100 text-green-800',
+  lettering: 'bg-indigo-100 text-indigo-800',
+  japanese: 'bg-pink-100 text-pink-800',
+  blackwork: 'bg-gray-800 text-white',
+  color: 'bg-orange-100 text-orange-800',
+  mini: 'bg-teal-100 text-teal-800',
+};
+
+export const getCategoryColor = (category: string): string => {
+  return CATEGORY_COLOR_MAP[category.toLowerCase()] || 'bg-gray-100 text-gray-800';
 };

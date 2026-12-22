@@ -1,24 +1,34 @@
 import { Router } from 'express';
 import artistController from '../controllers/artistController';
+import { authMiddleware, requirePermission } from '../middlewares/auth.middleware';
 import { uploadSingle } from '../middlewares/upload.middleware';
-import { authMiddleware, adminMiddleware } from '../middlewares/auth.middleware';
 
 const router = Router();
 
-// Public routes - everyone can view artists
+// Public routes
 router.get('/', artistController.getAllArtists);
+router.get('/featured', artistController.getFeaturedArtists);
+router.get('/:id', artistController.getArtistById);
 
-// Admin only routes
-router.post('/',
+// Permission-protected admin routes
+router.post(
+  '/',
   authMiddleware,
-  adminMiddleware,
-  uploadSingle('photo'),
+  requirePermission('artists'),
+  uploadSingle('image'),
   artistController.createArtist
 );
-
-router.delete('/:id',
+router.put(
+  '/:id',
   authMiddleware,
-  adminMiddleware,
+  requirePermission('artists'),
+  uploadSingle('image'),
+  artistController.updateArtist
+);
+router.delete(
+  '/:id',
+  authMiddleware,
+  requirePermission('artists'),
   artistController.deleteArtist
 );
 

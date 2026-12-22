@@ -1,98 +1,132 @@
-import { Request, Response } from 'express';
-import mongoose from 'mongoose';
+import { Request, Response, NextFunction } from 'express';
 import galleryService from '../services/galleryService';
+import { AppError, sendSuccess } from '../utils/apiResponse';
+import { requireParamId, resolveUploadedMediaUrl } from '../utils/request';
+import { toBoolean, toStringArray, toStringValue } from '../utils/helpers';
 
 class GalleryController {
-  async createGalleryItem(req: Request, res: Response) {
+  async getAllGalleryItems(req: Request, res: Response, next: NextFunction) {
     try {
-      const title = this.getStringValue(req.body.title);
-      const description = this.getStringValue(req.body.description);
-      const type = this.getStringValue(req.body.type);
-      const category = this.getStringValue(req.body.category);
+      const category =
+        typeof req.query.category === 'string' ? req.query.category : undefined;
+      const search =
+        typeof req.query.search === 'string' ? req.query.search : undefined;
+      const artistId =
+        typeof req.query.artistId === 'string' ? req.query.artistId : undefined;
 
-      const imageUrl = req.file ? `/uploads/${req.file.filename}` : '';
-
-      if (!title || !type || !category || !imageUrl) {
-        return res.status(400).json({
-          success: false,
-          message: 'Please provide all required fields',
-        });
-      }
-
-      const galleryItem = await galleryService.createGalleryItem({
-        title,
-        description,
-        imageUrl,
-        type: type as 'image' | 'video',
+      const items = await galleryService.getGalleryItems({
         category,
+        search,
+        artistId,
       });
-
-      res.status(201).json({
-        success: true,
-        data: galleryItem,
-      });
-    } catch (error: any) {
-      res.status(500).json({
-        success: false,
-        message: error.message,
-      });
+      return sendSuccess(res, items);
+    } catch (error) {
+      next(error);
     }
   }
 
-  async getAllGalleryItems(req: Request, res: Response) {
+  async getByCategory(req: Request, res: Response, next: NextFunction) {
     try {
-      const { category } = req.query;
-
-      let galleryItems;
-
-      if (category && typeof category === 'string') {
-        galleryItems = await galleryService.getGalleryItemsByCategory(category);
-      } else {
-        galleryItems = await galleryService.getAllGalleryItems();
-      }
-
-      res.status(200).json({
-        success: true,
-        data: galleryItems,
-      });
-    } catch (error: any) {
-      res.status(500).json({
-        success: false,
-        message: error.message,
-      });
+      const category = requireParamId(req.params.category, 'category');
+      const items = await galleryService.getGalleryItems({ category });
+      return sendSuccess(res, items);
+    } catch (error) {
+      next(error);
     }
   }
 
-  async deleteGalleryItem(req: Request, res: Response) {
+  async getGalleryItemById(req: Request, res: Response, next: NextFunction) {
     try {
-      const { id } = req.params;
+      const id = requireParamId(req.params.id, 'gallery');
+      const item = await galleryService.getGalleryItemById(id, true);
+      return sendSuccess(res, item);
+    } catch (error) {
+      next(error);
+    }
+  }
 
-      if (!id || Array.isArray(id) || !mongoose.isValidObjectId(id)) {
-        return res.status(400).json({
-          success: false,
-          message: 'Invalid gallery id',
-        });
+  async likeGalleryItem(req: Request, res: Response, next: NextFunction) {
+    try {
+      const id = requireParamId(req.params.id, 'gallery');
+      const increment = req.body?.liked !== false;
+      const result = await galleryService.toggleLike(id, increment);
+      return sendSuccess(res, result);
+    } catch (error) {
+      next(error);
+    }
+  }
+
+  async createGalleryItem(req: Request, res: Response, next: NextFunction) {
+    try {
+      const title = toStringValue(req.body.title);
+      const category = toStringValue(req.body.category);
+      const imageUrl = resolveUploadedMediaUrl(req);
+      const type = toStringValue(req.body.type) === 'video' ? 'video' : 'image';
+
+      if (!title || !category || !imageUrl) {
+        throw new AppError('Title, category, and media image/URL are required', 400);
       }
 
+      const item = await galleryService.createGalleryItem({
+        title,
+        description: toStringValue(req.body.description),
+        imageUrl,
+        type,
+        category,
+        artistId: toStringValue(req.body.artistId) || null,
+        tags: toStringArray(req.body.tags),
+        isFeatured: toBoolean(req.body.isFeatured, false),
+      });
+
+      return sendSuccess(res, item, 201, 'Gallery item created successfully');
+    } catch (error) {
+      next(error);
+    }
+  }
+
+  async updateGalleryItem(req: Request, res: Response, next: NextFunction) {
+    try {
+      const id = requireParamId(req.params.id, 'gallery');
+
+      const updateData: Record<string, unknown> = {};
+      if (req.body.title !== undefined) updateData.title = toStringValue(req.body.title);
+      if (req.body.description !== undefined) {
+        updateData.description = toStringValue(req.body.description);
+      }
+      if (req.body.category !== undefined) {
+        updateData.category = toStringValue(req.body.category);
+      }
+      if (req.body.type !== undefined) {
+        updateData.type = toStringValue(req.body.type) === 'video' ? 'video' : 'image';
+      }
+      if (req.body.artistId !== undefined) {
+        updateData.artistId = toStringValue(req.body.artistId) || null;
+      }
+      if (req.body.tags !== undefined) {
+        updateData.tags = toStringArray(req.body.tags);
+      }
+      if (req.body.isFeatured !== undefined) {
+        updateData.isFeatured = toBoolean(req.body.isFeatured);
+      }
+
+      const mediaUrl = resolveUploadedMediaUrl(req);
+      if (mediaUrl) updateData.imageUrl = mediaUrl;
+
+      const item = await galleryService.updateGalleryItem(id, updateData);
+      return sendSuccess(res, item, 200, 'Gallery item updated successfully');
+    } catch (error) {
+      next(error);
+    }
+  }
+
+  async deleteGalleryItem(req: Request, res: Response, next: NextFunction) {
+    try {
+      const id = requireParamId(req.params.id, 'gallery');
       await galleryService.deleteGalleryItem(id);
-
-      res.status(200).json({
-        success: true,
-        message: 'Gallery item deleted successfully',
-      });
-    } catch (error: any) {
-      res.status(500).json({
-        success: false,
-        message: error.message,
-      });
+      return sendSuccess(res, null, 200, 'Gallery item deleted successfully');
+    } catch (error) {
+      next(error);
     }
-  }
-
-  // ================= HELPER =================
-  private getStringValue(value: any): string {
-    if (typeof value === 'string') return value;
-    if (value === null || value === undefined) return '';
-    return String(value);
   }
 }
 

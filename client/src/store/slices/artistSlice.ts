@@ -1,5 +1,6 @@
 import { createSlice, createAsyncThunk } from '@reduxjs/toolkit';
-import { artistsApi, Artist } from '../../api/services';
+import { artistsApi } from '../../api/services';
+import { Artist } from '../../types';
 
 interface ArtistState {
   artists: Artist[];
@@ -17,14 +18,13 @@ const initialState: ArtistState = {
   error: null,
 };
 
-// Async thunks
 export const fetchArtists = createAsyncThunk(
   'artists/fetchAll',
   async (_, { rejectWithValue }) => {
     try {
       return await artistsApi.getAll();
     } catch (error: any) {
-      return rejectWithValue(error.message);
+      return rejectWithValue(error.message || 'Failed to fetch artists');
     }
   }
 );
@@ -35,7 +35,7 @@ export const fetchFeaturedArtists = createAsyncThunk(
     try {
       return await artistsApi.getFeatured();
     } catch (error: any) {
-      return rejectWithValue(error.message);
+      return rejectWithValue(error.message || 'Failed to fetch featured artists');
     }
   }
 );
@@ -46,7 +46,7 @@ export const fetchArtistById = createAsyncThunk(
     try {
       return await artistsApi.getById(id);
     } catch (error: any) {
-      return rejectWithValue(error.message);
+      return rejectWithValue(error.message || 'Failed to fetch artist');
     }
   }
 );
@@ -55,16 +55,12 @@ const artistSlice = createSlice({
   name: 'artists',
   initialState,
   reducers: {
-    clearError: (state) => {
-      state.error = null;
-    },
     clearCurrentArtist: (state) => {
       state.currentArtist = null;
     },
   },
   extraReducers: (builder) => {
     builder
-      // Fetch all artists
       .addCase(fetchArtists.pending, (state) => {
         state.loading = true;
         state.error = null;
@@ -72,28 +68,15 @@ const artistSlice = createSlice({
       .addCase(fetchArtists.fulfilled, (state, action) => {
         state.loading = false;
         state.artists = action.payload;
-        state.featuredArtists = action.payload.filter(artist => artist.isFeatured);
+        state.featuredArtists = action.payload.filter((a) => a.isFeatured);
       })
       .addCase(fetchArtists.rejected, (state, action) => {
         state.loading = false;
         state.error = action.payload as string;
       })
-      
-      // Fetch featured artists
-      .addCase(fetchFeaturedArtists.pending, (state) => {
-        state.loading = true;
-        state.error = null;
-      })
       .addCase(fetchFeaturedArtists.fulfilled, (state, action) => {
-        state.loading = false;
         state.featuredArtists = action.payload;
       })
-      .addCase(fetchFeaturedArtists.rejected, (state, action) => {
-        state.loading = false;
-        state.error = action.payload as string;
-      })
-      
-      // Fetch artist by ID
       .addCase(fetchArtistById.pending, (state) => {
         state.loading = true;
         state.error = null;
@@ -105,9 +88,10 @@ const artistSlice = createSlice({
       .addCase(fetchArtistById.rejected, (state, action) => {
         state.loading = false;
         state.error = action.payload as string;
+        state.currentArtist = null;
       });
   },
 });
 
-export const { clearError, clearCurrentArtist } = artistSlice.actions;
+export const { clearCurrentArtist } = artistSlice.actions;
 export default artistSlice.reducer;

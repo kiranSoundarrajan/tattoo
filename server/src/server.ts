@@ -1,42 +1,46 @@
-// src/server.ts
 import express from 'express';
 import cors from 'cors';
-import dotenv from 'dotenv';
 import connectDB from './config/database';
-import authRoutes from './routes/auth.route';
-import contactRoutes from './routes/contact.route';
-import galleryRoutes from './routes/gallery.route';
-import artistRoutes from './routes/artist.route';
-
-dotenv.config();
+import { env } from './config/env';
+import apiRoutes from './routes';
+import { errorHandler, notFoundHandler } from './middlewares/error.middleware';
+import { UPLOAD_DIR } from './middlewares/upload.middleware';
 
 const app = express();
-const PORT = process.env.PORT || 5000;
 
-// Middleware
-app.use(cors());
-app.use(express.json());
-app.use(express.urlencoded({ extended: true }));
-app.use('/uploads', express.static('uploads'));
+// Core middleware
+app.use(
+  cors({
+    origin: env.NODE_ENV === 'production' ? env.CLIENT_URL : true,
+    credentials: true,
+  })
+);
+app.use(express.json({ limit: '5mb' }));
+app.use(express.urlencoded({ extended: true, limit: '5mb' }));
+app.use('/uploads', express.static(UPLOAD_DIR));
 
-// Routes
-app.use('/api/auth', authRoutes);
-app.use('/api/contact', contactRoutes);
-app.use('/api/gallery', galleryRoutes);
-app.use('/api/artists', artistRoutes);
-
-// Test route
-app.get('/', (req, res) => {
-  res.json({ message: 'Tattoo Shop API is running' });
+// Health check
+app.get('/', (_req, res) => {
+  res.json({ success: true, message: 'Tattoo Shop API is running' });
 });
 
-// Connect to MongoDB and start server
-connectDB()
-  .then(() => {
-    app.listen(PORT, () => {
-      console.log(`Server is running on port ${PORT}`);
+// API routes
+app.use('/api', apiRoutes);
+
+// 404 & centralized error handling
+app.use(notFoundHandler);
+app.use(errorHandler);
+
+if (require.main === module) {
+  connectDB()
+    .then(() => {
+      app.listen(env.PORT, () => {
+        console.log(`Server is running on port ${env.PORT}`);
+      });
+    })
+    .catch(() => {
+      process.exit(1);
     });
-  })
-  .catch(() => {
-    process.exit(1);
-  });
+}
+
+export default app;

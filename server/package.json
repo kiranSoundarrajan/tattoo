@@ -6,7 +6,8 @@
     "express": "^5.2.1",
     "jsonwebtoken": "^9.0.3",
     "mongoose": "^9.13.6",
-    "multer": "^2.0.2"
+    "multer": "^2.0.2",
+    "nodemailer": "^10.6.10"
   },
   "devDependencies": {
     "@types/bcryptjs": "^2.4.6",
@@ -15,6 +16,7 @@
     "@types/jsonwebtoken": "^9.0.10",
     "@types/multer": "^2.0.0",
     "@types/node": "^25.0.10",
+    "@types/nodemailer": "^8.0.2",
     "nodemon": "^3.1.14",
     "ts-node": "^10.9.2",
     "typescript": "^5.9.3"
@@ -22,6 +24,9 @@
   "scripts": {
     "dev": "nodemon --exec ts-node src/server.ts",
     "start": "node dist/server.js",
-    "build": "tsc"
+    "build": "tsc",
+    "seed:super-admin": "ts-node src/scripts/seedSuperAdmin.ts",
+    "seed:content": "ts-node src/scripts/seedContent.ts",
+    "test:rbac": "ts-node src/scripts/verifyRbac.ts"
   }
 }

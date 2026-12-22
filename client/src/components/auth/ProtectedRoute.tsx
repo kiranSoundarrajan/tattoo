@@ -1,64 +1,96 @@
-// src/components/auth/ProtectedRoute.tsx
-import React, { useEffect, useState } from 'react';
-import { Navigate, useLocation } from 'react-router-dom';
+import React, { useEffect, useMemo } from 'react';
+import { Navigate, useLocation, Link } from 'react-router-dom';
+import { ShieldAlert } from 'lucide-react';
+import { useAppDispatch, useAppSelector } from '../../store/hooks';
+import { fetchCurrentUser } from '../../store/slices/authSlice';
+import {
+  AdminPermission,
+  buildPermissionSet,
+  canAccessPermission,
+  USER_ROLES,
+  UserRole,
+} from '../../constants/permissions';
 import LoadingSpinner from '../ui/LoadingSpinner';
 
 interface ProtectedRouteProps {
   children: React.ReactNode;
-  requiredRole?: 'admin' | 'user';
+  allowedRoles?: readonly UserRole[];
+  requiredPermission?: AdminPermission;
+  redirectTo?: string;
 }
 
-const ProtectedRoute: React.FC<ProtectedRouteProps> = ({ 
-  children, 
-  requiredRole = 'admin' 
+const DEFAULT_ADMIN_ROLES: readonly UserRole[] = [
+  USER_ROLES.SUPER_ADMIN,
+  USER_ROLES.ADMIN,
+];
+
+const ProtectedRoute: React.FC<ProtectedRouteProps> = ({
+  children,
+  allowedRoles = DEFAULT_ADMIN_ROLES,
+  requiredPermission,
+  redirectTo = '/admin/login',
 }) => {
   const location = useLocation();
-  const [isAuthenticated, setIsAuthenticated] = useState<boolean | null>(null);
-  const [userRole, setUserRole] = useState<string | null>(null);
-  const [loading, setLoading] = useState(true);
+  const dispatch = useAppDispatch();
+  const { user, token, initialized, isAuthenticated } = useAppSelector(
+    (state) => state.auth
+  );
+
+  const allowedRoleSet = useMemo(() => new Set<string>(allowedRoles), [allowedRoles]);
+  const permissionSet = useMemo(
+    () => buildPermissionSet(user?.permissions),
+    [user?.permissions]
+  );
 
   useEffect(() => {
-    // Simulate authentication check
-    const checkAuth = async () => {
-      try {
-        // In a real app, you would check with your backend
-        // or check localStorage/sessionStorage
-        
-        // Mock authentication check
-        const token = localStorage.getItem('adminToken');
-        const storedUser = localStorage.getItem('adminUser');
-        
-        if (token && storedUser) {
-          const user = JSON.parse(storedUser);
-          setIsAuthenticated(true);
-          setUserRole(user.role || 'admin');
-        } else {
-          setIsAuthenticated(false);
-        }
-      } catch (error) {
-        console.error('Auth check failed:', error);
-        setIsAuthenticated(false);
-      } finally {
-        setLoading(false);
-      }
-    };
+    if (token && !initialized) {
+      dispatch(fetchCurrentUser());
+    }
+  }, [dispatch, token, initialized]);
 
-    checkAuth();
-  }, []);
-
-  if (loading) {
+  if (token && !initialized) {
     return <LoadingSpinner fullScreen />;
   }
 
-  if (!isAuthenticated) {
-    // Redirect to login page with return URL
-    return <Navigate to="/admin/login" state={{ from: location }} replace />;
+  if (!token || !isAuthenticated || !user) {
+    return <Navigate to={redirectTo} state={{ from: location }} replace />;
   }
 
-  // Check role if required
-  if (requiredRole && userRole !== requiredRole) {
-    // Redirect to unauthorized page or home
-    return <Navigate to="/" replace />;
+  if (!user.isActive || !allowedRoleSet.has(user.role)) {
+    const fallback =
+      redirectTo === '/super-admin/login' ? '/super-admin/login' : '/admin/login';
+    return <Navigate to={fallback} state={{ from: location }} replace />;
+  }
+
+  if (
+    requiredPermission &&
+    !canAccessPermission(user.role, permissionSet, requiredPermission)
+  ) {
+    return (
+      <div className="min-h-[60vh] flex items-center justify-center p-6">
+        <div className="max-w-md w-full bg-white rounded-2xl shadow-lg p-8 text-center border border-gray-200">
+          <div className="w-14 h-14 mx-auto mb-4 rounded-full bg-red-100 text-red-600 flex items-center justify-center">
+            <ShieldAlert className="w-7 h-7" />
+          </div>
+          <h2 className="text-xl font-bold text-gray-900 mb-2">
+            Permission Required
+          </h2>
+          <p className="text-gray-600 text-sm mb-6">
+            You do not have permission to manage the{' '}
+            <span className="font-semibold text-gray-900">
+              {requiredPermission}
+            </span>{' '}
+            section. Ask a Super Admin to grant access if needed.
+          </p>
+          <Link
+            to="/admin"
+            className="inline-flex px-5 py-2.5 bg-gray-900 text-white rounded-lg text-sm font-medium hover:bg-black transition-colors"
+          >
+            Back to Dashboard
+          </Link>
+        </div>
+      </div>
+    );
   }
 
   return <>{children}</>;

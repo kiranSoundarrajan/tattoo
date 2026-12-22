@@ -1,175 +1,94 @@
-// src/components/shared/GalleryCard.tsx
-import React from 'react';
+import React, { useState } from 'react';
 import { motion } from 'framer-motion';
-import { Heart, Eye, Share2 } from 'lucide-react';
-
-interface GalleryCardItem {
-  id: string;
-  title: string;
-  description: string;
-  imageUrl: string;
-  category: string; // Changed from GalleryCategory to string
-  artistId?: string;
-  artistName?: string;
-  tags: string[];
-  createdAt: string;
-  updatedAt?: string;
-}
+import { Heart, Eye } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import { GalleryItem } from '../../types';
+import MediaPreview from './MediaPreview';
 
 interface GalleryCardProps {
-  item: GalleryCardItem;
+  item: GalleryItem;
   index: number;
-  onLike?: (id: string) => void;
-  onView?: (id: string) => void;
+  onLike?: (id: string, liked: boolean) => void;
 }
 
-const GalleryCard: React.FC<GalleryCardProps> = ({ 
-  item, 
-  index, 
-  onLike, 
-  onView 
-}) => {
-  const [isHovered, setIsHovered] = React.useState(false);
-  const [isLiked, setIsLiked] = React.useState(false);
+const GalleryCard: React.FC<GalleryCardProps> = ({ item, index, onLike }) => {
+  const [isLiked, setIsLiked] = useState(false);
 
-  const handleLike = () => {
-    setIsLiked(!isLiked);
-    onLike?.(item.id);
+  const handleLike = (e: React.MouseEvent) => {
+    e.preventDefault();
+    const next = !isLiked;
+    setIsLiked(next);
+    onLike?.(item.id, next);
   };
 
   return (
     <motion.div
-      initial={{ opacity: 0, scale: 0.9 }}
-      animate={{ opacity: 1, scale: 1 }}
-      transition={{ 
-        duration: 0.5, 
-        delay: index * 0.1,
-        type: "spring",
-        stiffness: 100 
-      }}
-      whileHover={{ y: -10 }}
-      className="group relative overflow-hidden rounded-2xl bg-white shadow-lg"
-      onMouseEnter={() => setIsHovered(true)}
-      onMouseLeave={() => setIsHovered(false)}
+      initial={{ opacity: 0, y: 16 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.35, delay: index * 0.04 }}
+      className="group relative overflow-hidden rounded-2xl bg-white shadow-lg flex flex-col"
     >
-      {/* Image Container */}
-      <div className="relative h-64 overflow-hidden">
-        <motion.img
+      <Link to={`/gallery/${item.id}`} className="relative h-64 overflow-hidden block">
+        <MediaPreview
           src={item.imageUrl}
           alt={item.title}
-          className="w-full h-full object-cover"
-          animate={{
-            scale: isHovered ? 1.1 : 1,
-          }}
-          transition={{ duration: 0.6 }}
+          type={item.type}
+          className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
         />
-        
-        {/* Overlay */}
-        <motion.div
-          initial={{ opacity: 0 }}
-          animate={{ opacity: isHovered ? 1 : 0 }}
-          className="absolute inset-0 bg-gradient-to-t from-black/80 via-transparent to-transparent"
-        />
-        
-        {/* Actions */}
-        <motion.div
-          initial={{ y: 20, opacity: 0 }}
-          animate={{ 
-            y: isHovered ? 0 : 20, 
-            opacity: isHovered ? 1 : 0 
-          }}
-          className="absolute top-4 right-4 flex space-x-2"
-        >
-          <button
-            onClick={handleLike}
-            className="p-2 bg-white/10 backdrop-blur-sm rounded-full hover:bg-white/20 transition-colors"
-          >
-            <Heart 
-              size={20} 
-              className={isLiked ? 'fill-red-500 text-red-500' : 'text-white'} 
-            />
-          </button>
-          <button
-            onClick={() => onView?.(item.id)}
-            className="p-2 bg-white/10 backdrop-blur-sm rounded-full hover:bg-white/20 transition-colors"
-          >
-            <Eye size={20} className="text-white" />
-          </button>
-          <button className="p-2 bg-white/10 backdrop-blur-sm rounded-full hover:bg-white/20 transition-colors">
-            <Share2 size={20} className="text-white" />
-          </button>
-        </motion.div>
-        
-        {/* Category Badge */}
-        <motion.span
-          initial={{ x: -20, opacity: 0 }}
-          animate={{ x: 0, opacity: 1 }}
-          transition={{ delay: index * 0.1 + 0.2 }}
-          className="absolute top-4 left-4 px-3 py-1 bg-red-600 text-white text-xs font-medium rounded-full"
-        >
+        <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity" />
+
+        <span className="absolute top-4 left-4 px-3 py-1 bg-red-600 text-white text-xs font-medium rounded-full capitalize">
           {item.category}
-        </motion.span>
-      </div>
-      
-      {/* Content */}
-      <div className="p-6">
-        <motion.h3
-          initial={{ y: 20, opacity: 0 }}
-          animate={{ y: 0, opacity: 1 }}
-          transition={{ delay: index * 0.1 + 0.3 }}
-          className="text-xl font-bold text-gray-900 mb-2"
+        </span>
+
+        <button
+          onClick={handleLike}
+          aria-label="Like tattoo"
+          className="absolute top-4 right-4 p-2 bg-black/40 backdrop-blur-sm rounded-full hover:bg-black/60 transition-colors"
         >
-          {item.title}
-        </motion.h3>
-        
-        <motion.p
-          initial={{ y: 20, opacity: 0 }}
-          animate={{ y: 0, opacity: 1 }}
-          transition={{ delay: index * 0.1 + 0.4 }}
-          className="text-gray-600 text-sm mb-4 line-clamp-2"
-        >
-          {item.description}
-        </motion.p>
-        
-        {/* Artist Info */}
-        {item.artistName && (
-          <motion.div
-            initial={{ y: 20, opacity: 0 }}
-            animate={{ y: 0, opacity: 1 }}
-            transition={{ delay: index * 0.1 + 0.5 }}
-            className="flex items-center justify-between pt-4 border-t border-gray-100"
-          >
-            <div className="flex items-center space-x-3">
-              <div className="w-8 h-8 bg-gray-200 rounded-full" />
-              <span className="text-sm font-medium text-gray-700">
-                {item.artistName}
-              </span>
-            </div>
-            <span className="text-xs text-gray-500">
-              {new Date(item.createdAt).toLocaleDateString()}
-            </span>
-          </motion.div>
+          <Heart
+            size={18}
+            className={isLiked ? 'fill-red-500 text-red-500' : 'text-white'}
+          />
+        </button>
+      </Link>
+
+      <div className="p-5 flex-1 flex flex-col">
+        <Link to={`/gallery/${item.id}`}>
+          <h3 className="text-lg font-bold text-gray-900 mb-1 hover:text-red-600 transition-colors">
+            {item.title}
+          </h3>
+        </Link>
+
+        {item.description && (
+          <p className="text-gray-600 text-sm mb-3 line-clamp-2">{item.description}</p>
         )}
-      </div>
-      
-      {/* Tags */}
-      {item.tags.length > 0 && (
-        <motion.div
-          initial={{ y: 20, opacity: 0 }}
-          animate={{ y: 0, opacity: 1 }}
-          transition={{ delay: index * 0.1 + 0.6 }}
-          className="px-6 pb-4 flex flex-wrap gap-2"
-        >
-          {item.tags.slice(0, 3).map((tag) => (
-            <span
-              key={tag}
-              className="px-2 py-1 bg-gray-100 text-gray-600 text-xs rounded"
-            >
-              #{tag}
+
+        {(item.tags || []).length > 0 && (
+          <div className="flex flex-wrap gap-1.5 mb-3">
+            {item.tags.slice(0, 3).map((tag) => (
+              <span
+                key={tag}
+                className="px-2 py-0.5 bg-gray-100 text-gray-600 text-xs rounded"
+              >
+                #{tag}
+              </span>
+            ))}
+          </div>
+        )}
+
+        <div className="mt-auto pt-3 border-t border-gray-100 flex items-center justify-between text-xs text-gray-500">
+          <span>{item.artistName ? `By ${item.artistName}` : new Date(item.createdAt).toLocaleDateString()}</span>
+          <span className="inline-flex items-center gap-3">
+            <span className="inline-flex items-center gap-1">
+              <Eye className="w-3.5 h-3.5" /> {item.views || 0}
             </span>
-          ))}
-        </motion.div>
-      )}
+            <span className="inline-flex items-center gap-1">
+              <Heart className="w-3.5 h-3.5" /> {(item.likes || 0) + (isLiked ? 1 : 0)}
+            </span>
+          </span>
+        </div>
+      </div>
     </motion.div>
   );
 };

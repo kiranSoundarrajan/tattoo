@@ -1,29 +1,179 @@
-/* src/index.css - CORRECTED VERSION */
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
-/* Custom global styles */
 @layer base {
-  body {
-    @apply antialiased text-gray-900;
+  html {
+    color-scheme: light;
   }
-  
-  /* REMOVE THIS LINE: font-display class doesn't exist */
-  /* h1, h2, h3, h4, h5, h6 {
-    @apply font-display font-bold;
-  } */
+
+  html.dark {
+    color-scheme: dark;
+  }
+
+  body {
+    @apply antialiased text-gray-900 bg-gray-50 transition-colors duration-200;
+  }
+
+  html.dark body {
+    @apply text-gray-100 bg-gray-950;
+  }
+}
+
+/* Global Light & Dark Mode Navbar and Surface rules */
+html:not(.dark) .site-navbar {
+  background-color: rgb(255 255 255 / 0.96);
+  border-color: #e5e7eb;
+  color: #111827;
+}
+
+html:not(.dark) .site-navbar a,
+html:not(.dark) .site-navbar span {
+  color: #1f2937;
+}
+
+html:not(.dark) .site-navbar a.text-red-600 {
+  color: #dc2626;
+}
+
+html:not(.dark) .site-navbar .bg-red-600,
+html:not(.dark) .site-navbar .bg-red-600 span,
+html:not(.dark) .site-navbar button.bg-red-600,
+html:not(.dark) .site-navbar button.bg-red-600 span,
+html.dark .site-navbar .bg-red-600,
+html.dark .site-navbar .bg-red-600 span,
+html.dark .site-navbar button.bg-red-600,
+html.dark .site-navbar button.bg-red-600 span {
+  color: #ffffff;
+}
+
+html.dark .site-navbar {
+  background-color: rgb(3 7 18 / 0.96);
+  border-color: #1f2937;
+  color: #f9fafb;
+}
+
+html.dark .site-navbar a,
+html.dark .site-navbar span {
+  color: #e5e7eb;
+}
+
+html.dark .site-navbar .text-red-600,
+html.dark .site-navbar .dark\:text-red-400 {
+  color: #f87171;
+}
+
+html.dark .site-navbar-mobile {
+  background-color: #111827;
+  border-color: #1f2937;
+}
+
+html:not(.dark) .site-navbar-mobile {
+  background-color: #ffffff;
+  border-color: #e5e7eb;
+}
+
+html:not(.dark) .site-shell {
+  background-image: linear-gradient(to bottom, #f9fafb, #f3f4f6);
+  color: #111827;
+}
+
+html.dark .site-shell {
+  background-image: linear-gradient(to bottom, #030712, #000000);
+  color: #f9fafb;
+}
+
+html:not(.dark) .site-navbar + main button.border-gray-300 {
+  border-color: #d1d5db;
+  color: #1f2937;
+}
+
+html.dark .bg-white {
+  background-color: #111827;
+}
+
+html.dark .bg-gray-50 {
+  background-color: #0b1120;
+}
+
+html.dark .bg-gray-100 {
+  background-color: #1f2937;
+}
+
+html.dark .from-gray-50 {
+  --tw-gradient-from: #0b1120 var(--tw-gradient-from-position);
+  --tw-gradient-to: rgb(11 17 32 / 0) var(--tw-gradient-to-position);
+  --tw-gradient-stops: var(--tw-gradient-from), var(--tw-gradient-to);
+}
+
+html.dark .to-white,
+html.dark .to-gray-50,
+html.dark .to-gray-100 {
+  --tw-gradient-to: #030712 var(--tw-gradient-to-position);
+}
+
+html.dark .from-white {
+  --tw-gradient-from: #0f172a var(--tw-gradient-from-position);
+  --tw-gradient-to: rgb(15 23 42 / 0) var(--tw-gradient-to-position);
+  --tw-gradient-stops: var(--tw-gradient-from), var(--tw-gradient-to);
+}
+
+html.dark .text-gray-900 {
+  color: #f9fafb;
+}
+
+html.dark .text-gray-800 {
+  color: #e5e7eb;
+}
+
+html.dark .text-gray-700 {
+  color: #d1d5db;
+}
+
+html.dark .text-gray-600 {
+  color: #9ca3af;
+}
+
+html.dark .border-gray-100,
+html.dark .border-gray-200 {
+  border-color: #1f2937;
+}
+
+html.dark .border-gray-300 {
+  border-color: #374151;
+}
+
+html.dark .divide-gray-100 > :not([hidden]) ~ :not([hidden]) {
+  border-color: #1f2937;
+}
+
+html.dark input:not([type='checkbox']):not([type='radio']):not([type='file']),
+html.dark select,
+html.dark textarea {
+  background-color: #1f2937;
+  color: #f9fafb;
+  border-color: #374151;
+}
+
+html.dark input::placeholder,
+html.dark textarea::placeholder {
+  color: #9ca3af;
+}
+
+/* Ensure floating cards on hero images stay crisp in dark mode */
+html.dark .bg-white\/90 {
+  background-color: rgb(17 24 39 / 0.9);
 }
 
 @layer components {
   .btn-primary {
     @apply px-6 py-3 bg-primary-500 text-white rounded-lg hover:bg-primary-600 transition-colors;
   }
-  
+
   .btn-secondary {
     @apply px-6 py-3 bg-secondary-500 text-white rounded-lg hover:bg-secondary-600 transition-colors;
   }
-  
+
   .card {
     @apply bg-white rounded-xl shadow-card p-6;
   }

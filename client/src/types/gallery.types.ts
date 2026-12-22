@@ -1,11 +1,10 @@
-// src/types/gallery.types.ts
-export type GalleryCategory = 
-  | 'traditional' 
-  | 'realism' 
-  | 'tribal' 
-  | 'watercolor' 
-  | 'geometric' 
-  | 'lettering' 
+export type GalleryCategory =
+  | 'traditional'
+  | 'realism'
+  | 'tribal'
+  | 'watercolor'
+  | 'geometric'
+  | 'lettering'
   | 'japanese'
   | 'blackwork'
   | 'color'
@@ -16,21 +15,24 @@ export interface GalleryItem {
   title: string;
   description: string;
   imageUrl: string;
-  category: GalleryCategory;
+  type: 'image' | 'video';
+  category: string;
   artistId?: string;
   artistName?: string;
   tags: string[];
+  views: number;
+  likes: number;
+  isFeatured: boolean;
   createdAt: string;
-  updatedAt: string;
-  views?: number; // Add optional views
-  likes?: number; // Add optional likes
+  updatedAt?: string;
 }
 
 export interface GalleryState {
   items: GalleryItem[];
-  filteredItems: GalleryItem[];
-  categories: GalleryCategory[];
-  selectedCategory: GalleryCategory | 'all';
+  featured: GalleryItem[];
+  categories: string[];
   loading: boolean;
   error: string | null;
+  selectedCategory: string;
+  currentItem: GalleryItem | null;
 }

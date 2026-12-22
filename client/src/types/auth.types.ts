@@ -1,11 +1,16 @@
+import { AdminPermission, UserRole } from '../constants/permissions';
+
 export interface User {
   id: string;
-  email: string;
   name: string;
-  role: 'admin' | 'artist' | 'client';
-  avatar?: string;
-  createdAt: string;
-  updatedAt: string;
+  email: string;
+  role: UserRole;
+  isActive: boolean;
+  isEmailVerified?: boolean;
+  permissions: AdminPermission[];
+  lastLoginAt?: string | null;
+  createdAt?: string;
+  updatedAt?: string;
 }
 
 export interface LoginCredentials {
@@ -13,12 +18,35 @@ export interface LoginCredentials {
   password: string;
 }
 
-export interface RegisterData extends LoginCredentials {
+export interface UserRegisterData {
   name: string;
-  confirmPassword: string;
+  email: string;
+  password: string;
+}
+
+export interface AdminRegisterData {
+  name: string;
+  email: string;
+  password: string;
+  secretKey: string;
 }
 
 export interface AuthResponse {
   user: User;
   token: string;
+}
+
+export interface RegisterResponse {
+  user: User;
+  pendingApproval?: boolean;
+  requiresVerification?: boolean;
+  emailPreviewMode?: boolean;
+}
+
+export interface AdminUserPayload {
+  name: string;
+  email: string;
+  password?: string;
+  permissions: AdminPermission[];
+  isActive: boolean;
 }

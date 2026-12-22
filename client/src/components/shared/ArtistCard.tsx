@@ -2,7 +2,8 @@ import React from 'react';
 import { motion } from 'framer-motion';
 import { Link } from 'react-router-dom';
 import { Star, Instagram, Award } from 'lucide-react';
-import { Artist } from '../../api/services';
+import { Artist } from '../../types';
+import MediaPreview from '../shared/MediaPreview';
 
 interface ArtistCardProps {
   artist: Artist;
@@ -14,13 +15,12 @@ const ArtistCard: React.FC<ArtistCardProps> = ({ artist, index }) => {
     <motion.div
       initial={{ opacity: 0, y: 20 }}
       animate={{ opacity: 1, y: 0 }}
-      transition={{ delay: index * 0.1 }}
-      whileHover={{ y: -5 }}
+      transition={{ delay: index * 0.06 }}
+      whileHover={{ y: -4 }}
       className="bg-white rounded-2xl overflow-hidden shadow-lg hover:shadow-xl transition-shadow duration-300"
     >
-      {/* Artist Image */}
       <div className="relative h-64 overflow-hidden">
-        <img
+        <MediaPreview
           src={artist.imageUrl}
           alt={artist.name}
           className="w-full h-full object-cover hover:scale-105 transition-transform duration-500"
@@ -33,7 +33,6 @@ const ArtistCard: React.FC<ArtistCardProps> = ({ artist, index }) => {
         )}
       </div>
 
-      {/* Artist Info */}
       <div className="p-6">
         <div className="flex justify-between items-start mb-3">
           <div>
@@ -46,59 +45,52 @@ const ArtistCard: React.FC<ArtistCardProps> = ({ artist, index }) => {
               target="_blank"
               rel="noopener noreferrer"
               className="text-gray-400 hover:text-pink-600 transition-colors"
+              aria-label={`${artist.name} Instagram`}
             >
               <Instagram className="w-5 h-5" />
             </a>
           )}
         </div>
 
-        {/* Specialization */}
         <div className="flex flex-wrap gap-2 mb-4">
-          {artist.specialization.slice(0, 3).map((skill, idx) => (
+          {(artist.specialization || []).slice(0, 3).map((skill) => (
             <span
-              key={idx}
+              key={skill}
               className="px-2 py-1 bg-gray-100 text-gray-700 text-xs rounded-full"
             >
               {skill}
             </span>
           ))}
-          {artist.specialization.length > 3 && (
+          {(artist.specialization || []).length > 3 && (
             <span className="px-2 py-1 bg-gray-100 text-gray-700 text-xs rounded-full">
               +{artist.specialization.length - 3}
             </span>
           )}
         </div>
 
-        {/* Experience & Rating */}
-        <div className="flex items-center justify-between mb-6">
+        <div className="flex items-center justify-between mb-6 text-sm">
           <div className="flex items-center">
-            <div className="flex text-yellow-400">
-              <Star className="w-4 h-4 fill-current" />
-              <Star className="w-4 h-4 fill-current" />
-              <Star className="w-4 h-4 fill-current" />
-              <Star className="w-4 h-4 fill-current" />
-              <Star className="w-4 h-4 fill-current" />
-            </div>
-            <span className="ml-2 text-sm font-medium text-gray-900">
-              {artist.rating || 5.0}
-            </span>
+            <Star className="w-4 h-4 fill-current text-yellow-400 mr-1" />
+            <span className="font-medium text-gray-900">{artist.rating || 5}.0</span>
           </div>
-          <div className="text-sm text-gray-600">
-            {artist.experience}+ years
+          <div className="text-gray-600">
+            {artist.experience}+ yrs · ${artist.hourlyRate || 200}/hr
           </div>
         </div>
 
-        {/* Action Buttons */}
         <div className="flex gap-3">
           <Link
             to={`/artists/${artist.id}`}
-            className="flex-1 px-4 py-2 bg-gray-900 text-white text-center font-medium rounded-lg hover:bg-black transition-colors"
+            className="flex-1 px-4 py-2 bg-gray-900 text-white text-center text-sm font-medium rounded-lg hover:bg-black transition-colors"
           >
             View Profile
           </Link>
-          <button className="flex-1 px-4 py-2 border border-gray-300 text-gray-700 font-medium rounded-lg hover:bg-gray-50 transition-colors">
+          <Link
+            to={`/booking?artist=${artist.id}`}
+            className="flex-1 px-4 py-2 border border-gray-300 text-gray-700 text-center text-sm font-medium rounded-lg hover:bg-gray-50 transition-colors"
+          >
             Book Now
-          </button>
+          </Link>
         </div>
       </div>
     </motion.div>

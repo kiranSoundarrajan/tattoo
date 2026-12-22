@@ -1,119 +1,126 @@
-import { Request, Response } from 'express';
-import mongoose from 'mongoose';
+import { Request, Response, NextFunction } from 'express';
 import artistService from '../services/artistService';
+import { AppError, sendSuccess } from '../utils/apiResponse';
+import { requireParamId, resolveUploadedMediaUrl } from '../utils/request';
+import { toBoolean, toStringArray, toStringValue } from '../utils/helpers';
 
 class ArtistController {
-  async createArtist(req: Request, res: Response) {
+  async getAllArtists(req: Request, res: Response, next: NextFunction) {
     try {
-      const name = this.getStringValue(req.body.name);
-      const bio = this.getStringValue(req.body.bio);
-      const experience = this.getStringValue(req.body.experience);
-      const instagram = req.body.instagram
-        ? this.getStringValue(req.body.instagram)
-        : undefined;
+      const includeInactive = toBoolean(req.query.includeInactive, false);
+      const artists = await artistService.getAllArtists({ includeInactive });
+      return sendSuccess(res, artists);
+    } catch (error) {
+      next(error);
+    }
+  }
 
-      const specialization = req.body.specialization;
-      const photoUrl = req.file ? `/uploads/${req.file.filename}` : '';
+  async getFeaturedArtists(_req: Request, res: Response, next: NextFunction) {
+    try {
+      const artists = await artistService.getAllArtists({ featuredOnly: true });
+      return sendSuccess(res, artists);
+    } catch (error) {
+      next(error);
+    }
+  }
 
-      if (!name || !bio || !photoUrl || !specialization || !experience) {
-        return res.status(400).json({
-          success: false,
-          message: 'Please provide all required fields',
-        });
+  async getArtistById(req: Request, res: Response, next: NextFunction) {
+    try {
+      const id = requireParamId(req.params.id, 'artist');
+      const artist = await artistService.getArtistById(id);
+      return sendSuccess(res, artist);
+    } catch (error) {
+      next(error);
+    }
+  }
+
+  async createArtist(req: Request, res: Response, next: NextFunction) {
+    try {
+      const name = toStringValue(req.body.name);
+      const bio = toStringValue(req.body.bio);
+      const imageUrl = resolveUploadedMediaUrl(req, ['imageUrl', 'photoUrl']);
+      const specialization = toStringArray(req.body.specialization);
+      const experience = Number(req.body.experience);
+
+      if (!name || !bio || !imageUrl || Number.isNaN(experience)) {
+        throw new AppError('Name, bio, image, and experience are required', 400);
       }
-
-      const specializationArray = this.processSpecialization(specialization);
 
       const artist = await artistService.createArtist({
         name,
+        title: toStringValue(req.body.title) || 'Tattoo Artist',
         bio,
-        photoUrl,
-        specialization: specializationArray,
-        experience: Number(experience) || 0,
-        instagram,
+        imageUrl,
+        specialization,
+        experience,
+        hourlyRate: req.body.hourlyRate !== undefined ? Number(req.body.hourlyRate) : 200,
+        rating: req.body.rating !== undefined ? Number(req.body.rating) : 5,
+        instagram: toStringValue(req.body.instagram) || undefined,
+        facebook: toStringValue(req.body.facebook) || undefined,
+        twitter: toStringValue(req.body.twitter) || undefined,
+        isFeatured: toBoolean(req.body.isFeatured, false),
+        isActive: toBoolean(req.body.isActive, true),
       });
 
-      res.status(201).json({
-        success: true,
-        data: artist,
-      });
-    } catch (error: any) {
-      console.error('Create artist error:', error);
-      res.status(500).json({
-        success: false,
-        message: error.message || 'Server error',
-      });
+      return sendSuccess(res, artist, 201, 'Artist created successfully');
+    } catch (error) {
+      next(error);
     }
   }
 
-  async getAllArtists(req: Request, res: Response) {
+  async updateArtist(req: Request, res: Response, next: NextFunction) {
     try {
-      const artists = await artistService.getAllArtists();
+      const id = requireParamId(req.params.id, 'artist');
 
-      res.status(200).json({
-        success: true,
-        data: artists,
-      });
-    } catch (error: any) {
-      res.status(500).json({
-        success: false,
-        message: error.message,
-      });
-    }
-  }
-
-  async deleteArtist(req: Request, res: Response) {
-    try {
-      const { id } = req.params;
-
-      if (!id || Array.isArray(id) || !mongoose.isValidObjectId(id)) {
-        return res.status(400).json({
-          success: false,
-          message: 'Invalid artist id',
-        });
+      const updateData: Record<string, unknown> = {};
+      if (req.body.name !== undefined) updateData.name = toStringValue(req.body.name);
+      if (req.body.title !== undefined) updateData.title = toStringValue(req.body.title);
+      if (req.body.bio !== undefined) updateData.bio = toStringValue(req.body.bio);
+      if (req.body.specialization !== undefined) {
+        updateData.specialization = toStringArray(req.body.specialization);
+      }
+      if (req.body.experience !== undefined) {
+        updateData.experience = Number(req.body.experience);
+      }
+      if (req.body.hourlyRate !== undefined) {
+        updateData.hourlyRate = Number(req.body.hourlyRate);
+      }
+      if (req.body.rating !== undefined) {
+        updateData.rating = Number(req.body.rating);
+      }
+      if (req.body.instagram !== undefined) {
+        updateData.instagram = toStringValue(req.body.instagram);
+      }
+      if (req.body.facebook !== undefined) {
+        updateData.facebook = toStringValue(req.body.facebook);
+      }
+      if (req.body.twitter !== undefined) {
+        updateData.twitter = toStringValue(req.body.twitter);
+      }
+      if (req.body.isFeatured !== undefined) {
+        updateData.isFeatured = toBoolean(req.body.isFeatured);
+      }
+      if (req.body.isActive !== undefined) {
+        updateData.isActive = toBoolean(req.body.isActive);
       }
 
+      const newImage = resolveUploadedMediaUrl(req, ['imageUrl', 'photoUrl']);
+      if (newImage) updateData.imageUrl = newImage;
+
+      const artist = await artistService.updateArtist(id, updateData);
+      return sendSuccess(res, artist, 200, 'Artist updated successfully');
+    } catch (error) {
+      next(error);
+    }
+  }
+
+  async deleteArtist(req: Request, res: Response, next: NextFunction) {
+    try {
+      const id = requireParamId(req.params.id, 'artist');
       await artistService.deleteArtist(id);
-
-      res.status(200).json({
-        success: true,
-        message: 'Artist deleted successfully',
-      });
-    } catch (error: any) {
-      console.error('Delete artist error:', error);
-      res.status(500).json({
-        success: false,
-        message: error.message,
-      });
-    }
-  }
-
-  // ================= HELPERS =================
-
-  private getStringValue(value: any): string {
-    if (typeof value === 'string') return value;
-    if (value === null || value === undefined) return '';
-    return String(value);
-  }
-
-  private processSpecialization(value: any): string[] {
-    if (Array.isArray(value)) {
-      return value.map((v) => this.getStringValue(v));
-    }
-
-    const str = this.getStringValue(value);
-
-    try {
-      const parsed = JSON.parse(str);
-      if (Array.isArray(parsed)) {
-        return parsed.map((v) => this.getStringValue(v));
-      }
-      return [this.getStringValue(parsed)];
-    } catch {
-      return str
-        .split(',')
-        .map((v) => v.trim())
-        .filter(Boolean);
+      return sendSuccess(res, null, 200, 'Artist deleted successfully');
+    } catch (error) {
+      next(error);
     }
   }
 }

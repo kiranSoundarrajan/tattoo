@@ -48,11 +48,11 @@ const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(({
   const baseStyles = 'inline-flex items-center justify-center font-medium rounded-lg transition-all duration-300 focus:outline-none focus:ring-2 focus:ring-offset-2 disabled:opacity-50 disabled:cursor-not-allowed';
   
   const variants: Record<ButtonVariant, string> = {
-    primary: 'bg-ink-primary-600 hover:bg-ink-primary-700 text-white focus:ring-ink-primary-500',
-    secondary: 'bg-ink-dark-600 hover:bg-ink-dark-700 text-white focus:ring-ink-dark-500',
-    outline: 'border border-ink-dark-300 hover:bg-ink-dark-50 text-ink-dark-700 focus:ring-ink-dark-500',
+    primary: 'bg-red-600 hover:bg-red-700 text-white focus:ring-red-500',
+    secondary: 'bg-gray-700 hover:bg-gray-800 text-white focus:ring-gray-500',
+    outline: 'border border-gray-300 hover:bg-gray-100 text-gray-800 dark:border-gray-600 dark:text-gray-100 dark:hover:bg-gray-800 focus:ring-gray-500',
     danger: 'bg-red-600 hover:bg-red-700 text-white focus:ring-red-500',
-    ghost: 'hover:bg-ink-dark-100 text-ink-dark-700 focus:ring-ink-dark-500',
+    ghost: 'hover:bg-gray-100 dark:hover:bg-gray-800 focus:ring-gray-500',
   };
 
   const sizes: Record<ButtonSize, string> = {
